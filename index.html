@@ -3,37 +3,91 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>商户管理后台 - 高级产品原型</title>
+    <title>商户管理后台 - 高级产品原型 V1.1</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-            background-color: #f1f5f9;
+            background-color: #f8fafc;
         }
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .active-nav { color: #1d4ed8; font-weight: 700; }
-        .tab-transition { transition: all 0.3s ease; }
         .toast {
             position: fixed;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.7);
+            background: rgba(0,0,0,0.8);
             color: white;
-            padding: 8px 16px;
-            border-radius: 8px;
+            padding: 10px 20px;
+            border-radius: 12px;
+            display: none;
+            z-index: 1000;
+            font-size: 14px;
+        }
+        /* 模拟模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
             display: none;
             z-index: 100;
+            align-items: flex-end;
         }
+        .modal-content {
+            background: white;
+            width: 100%;
+            border-radius: 20px 20px 0 0;
+            padding: 24px 20px;
+            transform: translateY(100%);
+            transition: transform 0.3s ease-out;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-overlay.show .modal-content { transform: translateY(0); }
     </style>
 </head>
 <body class="text-slate-900">
 
-    <div id="toast" class="toast text-sm">已复制</div>
+    <div id="toast" class="toast">操作成功</div>
+
+    <!-- 发货模态框 (Modal) -->
+    <div id="delivery-modal" class="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold">填写物流信息</h3>
+                <button onclick="hideDeliveryModal()" class="text-slate-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs text-slate-500 block mb-1">物流公司</label>
+                    <select id="express-company" class="w-full p-3 bg-slate-50 rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">请选择快递公司</option>
+                        <option value="sf">顺丰速运</option>
+                        <option value="zt">中通快递</option>
+                        <option value="yt">圆通速递</option>
+                        <option value="jd">京东物流</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-slate-500 block mb-1">快递单号</label>
+                    <input type="text" id="express-no" placeholder="请输入或扫描快递单号" class="w-full p-3 bg-slate-50 rounded-xl text-sm border-none outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button onclick="confirmDelivery()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold mt-4 shadow-lg shadow-blue-100">
+                    确认提交发货
+                </button>
+            </div>
+            <div class="h-8"></div> <!-- 底部安全区 -->
+        </div>
+    </div>
 
     <!-- Header -->
-    <header class="fixed top-0 left-0 right-0 bg-white border-b border-slate-200 h-14 flex items-center justify-between px-4 z-40">
+    <header class="fixed top-0 left-0 right-0 bg-white border-b border-slate-100 h-14 flex items-center justify-between px-4 z-40">
         <div class="flex items-center gap-2">
             <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">M</div>
             <h1 id="page-title" class="text-base font-bold text-slate-800">数据面板</h1>
@@ -48,12 +102,11 @@
         
         <!-- Section: 数据面板 -->
         <section id="section-stats" class="space-y-4">
-            <!-- 关键指标 -->
             <div class="grid grid-cols-2 gap-3">
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
                     <p class="text-xs text-slate-500">支付金额</p>
                     <p class="text-xl font-bold mt-1 text-blue-600">¥ 45,290</p>
-                    <p class="text-[10px] text-green-500 mt-1">较昨日 +12%</p>
+                    <p class="text-[10px] text-green-500 mt-1">较昨日 +12.5% ↑</p>
                 </div>
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
                     <p class="text-xs text-slate-500">支付买家数</p>
@@ -63,183 +116,163 @@
             </div>
 
             <div class="grid grid-cols-2 gap-3">
-                <div class="bg-white p-3 rounded-xl border border-slate-100">
+                <div class="bg-slate-100 p-3 rounded-xl">
                     <p class="text-[10px] text-slate-400">今日订单数</p>
                     <p class="text-lg font-semibold">156</p>
                 </div>
-                <div class="bg-white p-3 rounded-xl border border-slate-100">
+                <div class="bg-slate-100 p-3 rounded-xl">
                     <p class="text-[10px] text-slate-400">累计订单数</p>
                     <p class="text-lg font-semibold">12,804</p>
                 </div>
             </div>
 
-            <!-- 待办事项 -->
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-                <h3 class="text-sm font-bold mb-3 flex items-center justify-between">
-                    <span>待处理事务</span>
-                    <span class="text-xs font-normal text-blue-500">查看详情</span>
-                </h3>
-                <div class="grid grid-cols-3 gap-2">
-                    <div class="text-center p-2 bg-slate-50 rounded-lg">
-                        <p class="text-lg font-bold text-orange-500">12</p>
+                <h3 class="text-sm font-bold mb-3">待处理事务</h3>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="p-2 bg-blue-50/50 rounded-lg">
+                        <p class="text-lg font-bold text-blue-600">12</p>
                         <p class="text-[10px] text-slate-500">待发货</p>
                     </div>
-                    <div class="text-center p-2 bg-slate-50 rounded-lg">
-                        <p class="text-lg font-bold text-red-500">3</p>
+                    <div class="p-2 bg-orange-50/50 rounded-lg">
+                        <p class="text-lg font-bold text-orange-500">3</p>
                         <p class="text-[10px] text-slate-500">待售后</p>
                     </div>
-                    <div class="text-center p-2 bg-slate-50 rounded-lg">
-                        <p class="text-lg font-bold text-blue-500">¥2.3k</p>
+                    <div class="p-2 bg-green-50/50 rounded-lg">
+                        <p class="text-lg font-bold text-green-600">¥2k</p>
                         <p class="text-[10px] text-slate-500">可提现</p>
                     </div>
-                </div>
-            </div>
-
-            <!-- 其他数据 -->
-            <div class="bg-white rounded-2xl divide-y divide-slate-100 overflow-hidden shadow-sm border border-slate-100">
-                <div class="p-4 flex justify-between items-center">
-                    <span class="text-sm text-slate-600">退款金额</span>
-                    <span class="text-sm font-semibold">¥ 120.00</span>
                 </div>
             </div>
         </section>
 
         <!-- Section: 发布商品 -->
         <section id="section-publish" class="hidden space-y-4">
-            <!-- 发布模式选择 -->
-            <div class="flex bg-slate-200 p-1 rounded-xl">
+            <div class="flex bg-slate-200 p-1 rounded-xl sticky top-14 z-30">
                 <button id="tab-self" onclick="togglePublishMode('self')" class="flex-1 py-2 text-sm font-medium rounded-lg bg-white shadow-sm">自主上架</button>
                 <button id="tab-cloud" onclick="togglePublishMode('cloud')" class="flex-1 py-2 text-sm font-medium rounded-lg text-slate-500">云仓供货</button>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl space-y-5 shadow-sm border border-slate-100">
-                <!-- 图片上传 -->
-                <div>
-                    <div class="flex justify-between items-end mb-2">
-                        <label class="text-sm font-bold">商品图片</label>
-                        <span class="text-[10px] text-slate-400">建议1:1, 像素800*800</span>
-                    </div>
-                    <div class="flex flex-wrap gap-3">
-                        <div class="w-20 h-20 bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center text-slate-400">
-                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                            <span class="text-[10px] mt-1">主图</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 基本信息 -->
-                <div class="space-y-4">
+            <!-- 自主上架表单 -->
+            <div id="publish-self-form" class="space-y-4">
+                <div class="bg-white p-4 rounded-2xl space-y-5 shadow-sm border border-slate-100">
                     <div>
-                        <label class="text-xs text-slate-500 ml-1">商品标题 (8-16字最佳)</label>
-                        <input type="text" placeholder="描述您的商品..." class="w-full mt-1 p-3 bg-slate-50 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 border border-transparent">
-                    </div>
-                    
-                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
-                        <span class="text-sm text-slate-600">商品类目</span>
-                        <span class="text-sm text-slate-400">请选择 ></span>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="space-y-1">
-                            <label class="text-[10px] text-slate-500 ml-1">自定义出货价</label>
-                            <input type="number" placeholder="¥ 0.00" class="w-full p-3 bg-slate-50 rounded-xl text-sm outline-none border border-transparent">
+                        <div class="flex justify-between items-end mb-2">
+                            <label class="text-sm font-bold">商品图片</label>
+                            <span class="text-[10px] text-slate-400">建议1:1, 像素800*800</span>
                         </div>
-                        <div class="space-y-1">
-                            <label class="text-[10px] text-slate-500 ml-1">推广分成(默认20%)</label>
-                            <input type="text" value="20%" readonly class="w-full p-3 bg-slate-200 rounded-xl text-sm outline-none text-slate-500">
+                        <div class="w-20 h-20 bg-slate-50 border-2 border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center text-slate-400">
+                            <span class="text-2xl">+</span>
+                            <span class="text-[10px]">主图</span>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <input type="text" placeholder="商品标题 (至少8个字符)" class="w-full p-3 bg-slate-50 rounded-xl text-sm outline-none border border-transparent focus:ring-2 focus:ring-blue-500">
+                        <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl">
+                            <span class="text-sm text-slate-600">商品类目</span>
+                            <span class="text-sm text-slate-400 italic">请选择 ></span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="number" placeholder="售价 ¥" class="w-full p-3 bg-slate-50 rounded-xl text-sm outline-none">
+                            <input type="number" placeholder="库存" class="w-full p-3 bg-slate-50 rounded-xl text-sm outline-none">
+                        </div>
+                    </div>
+                </div>
+                <button onclick="showToast('自主发布成功')" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold">确认发布</button>
+            </div>
+
+            <!-- 云仓供货列表 (选品池) -->
+            <div id="publish-cloud-list" class="hidden space-y-3">
+                <div class="p-2 bg-blue-50 text-blue-600 rounded-lg text-[10px] flex items-center gap-2 mb-2">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
+                    <span>以下商品由云仓提供，一键同步即可在店销售</span>
+                </div>
+                
+                <!-- 云仓商品项 -->
+                <div class="bg-white p-3 rounded-2xl flex gap-3 shadow-sm border border-slate-100">
+                    <div class="w-20 h-20 bg-slate-100 rounded-lg flex-shrink-0"></div>
+                    <div class="flex-grow flex flex-col justify-between py-0.5">
+                        <div>
+                            <h4 class="text-sm font-bold line-clamp-1">智能声控氛围灯 - 2024新款</h4>
+                            <p class="text-[10px] text-slate-400 mt-0.5">云仓建议价: ¥ 89.00</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-xs font-bold text-slate-600">利润约: 20%</span>
+                            <button onclick="showToast('已一键上架到店铺')" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold">一键上架</button>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between pt-2">
-                    <span class="text-sm font-medium">一键上架</span>
-                    <div class="w-12 h-6 bg-blue-600 rounded-full relative p-1 transition-colors">
-                        <div class="w-4 h-4 bg-white rounded-full absolute right-1"></div>
+                <div class="bg-white p-3 rounded-2xl flex gap-3 shadow-sm border border-slate-100">
+                    <div class="w-20 h-20 bg-slate-100 rounded-lg flex-shrink-0"></div>
+                    <div class="flex-grow flex flex-col justify-between py-0.5">
+                        <div>
+                            <h4 class="text-sm font-bold line-clamp-1">北欧风极简陶瓷套装</h4>
+                            <p class="text-[10px] text-slate-400 mt-0.5">云仓建议价: ¥ 158.00</p>
+                        </div>
+                        <div class="flex justify-between items-center mt-2">
+                            <span class="text-xs font-bold text-slate-600">利润约: 20%</span>
+                            <button onclick="showToast('已一键上架到店铺')" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold">一键上架</button>
+                        </div>
                     </div>
                 </div>
             </div>
-
-            <button class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-blue-200 active:scale-[0.98] transition-transform">
-                确认发布
-            </button>
         </section>
 
         <!-- Section: 商品管理 -->
         <section id="section-manage" class="hidden space-y-4">
-            <!-- 搜索框 -->
             <div class="relative">
-                <input type="text" placeholder="搜索 名称/ID/货号/编码" class="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-sm shadow-sm border border-slate-100 outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="text" placeholder="搜索 名称/货号/编码" class="w-full pl-10 pr-4 py-3 bg-white rounded-xl text-sm shadow-sm border border-slate-100 outline-none">
                 <svg class="w-5 h-5 absolute left-3 top-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </div>
-
-            <!-- 筛选状态 -->
             <div class="flex gap-4 overflow-x-auto hide-scrollbar text-xs font-bold whitespace-nowrap pb-2">
-                <span class="text-blue-600 border-b-2 border-blue-600 pb-1">销售中 (32)</span>
-                <span class="text-slate-400 pb-1">已下架 (14)</span>
-                <span class="text-slate-400 pb-1">库存预警 (2)</span>
+                <span class="text-blue-600 border-b-2 border-blue-600 pb-1">销售中 (12)</span>
+                <span class="text-slate-400 pb-1">仓库中 (5)</span>
             </div>
-
-            <!-- 商品列表 -->
-            <div class="space-y-3">
-                <!-- 商品项 -->
-                <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
-                    <div class="flex gap-3">
-                        <div class="w-20 h-20 bg-slate-100 rounded-lg flex-shrink-0"></div>
-                        <div class="flex-grow">
-                            <h4 class="text-sm font-bold line-clamp-1 leading-tight">高级定制商务衬衫 - 云仓专供</h4>
-                            <p class="text-[10px] text-slate-400 mt-1">创建: 2024-02-20 | ID: 882910</p>
-                            <div class="mt-2 flex justify-between items-baseline">
-                                <span class="text-red-500 font-bold text-sm">¥ 199.00</span>
-                                <span class="text-[10px] text-slate-500">库存: 888 | 30天销量: 1.2k</span>
-                            </div>
+            <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex gap-3">
+                    <div class="w-16 h-16 bg-slate-100 rounded-lg"></div>
+                    <div class="flex-grow">
+                        <h4 class="text-sm font-bold">极简陶瓷咖啡杯</h4>
+                        <div class="flex justify-between items-end mt-2">
+                            <span class="text-red-500 font-bold text-sm">¥ 58.00</span>
+                            <span class="text-[10px] text-slate-400">库存: 45</span>
                         </div>
                     </div>
-                    <div class="flex justify-between items-center mt-3 pt-3 border-t border-slate-50">
-                        <span class="text-[10px] text-slate-400 italic">上架时间: 2024-02-21 09:00</span>
-                        <div class="flex gap-2">
-                            <button class="px-4 py-1.5 border border-slate-200 text-slate-600 text-[10px] font-bold rounded-lg">编辑</button>
-                            <button class="px-4 py-1.5 bg-slate-900 text-white text-[10px] font-bold rounded-lg">下架</button>
-                        </div>
-                    </div>
+                </div>
+                <div class="flex justify-end gap-2 mt-3 pt-3 border-t border-slate-50">
+                    <button class="px-4 py-1.5 border border-slate-200 text-slate-600 text-[10px] rounded-lg">编辑</button>
+                    <button class="px-4 py-1.5 bg-slate-100 text-slate-600 text-[10px] rounded-lg">下架</button>
                 </div>
             </div>
         </section>
 
         <!-- Section: 全部订单 -->
         <section id="section-orders" class="hidden space-y-4">
-            <!-- 订单状态横滑 -->
             <div class="flex gap-6 overflow-x-auto hide-scrollbar text-xs font-bold whitespace-nowrap pb-2 -mx-4 px-4 bg-white py-3 border-b border-slate-100 sticky top-14 z-30">
-                <span class="text-blue-600">全部</span>
-                <span class="text-slate-400">待付款</span>
-                <span class="text-slate-400">待发货</span>
-                <span class="text-slate-400 text-orange-500">部分发货</span>
-                <span class="text-slate-400 text-red-500">即/超期</span>
-                <span class="text-slate-400">售后中</span>
+                <span class="text-blue-600">待发货</span>
+                <span class="text-slate-400">部分发货</span>
+                <span class="text-slate-400">待收货</span>
+                <span class="text-slate-400">售后</span>
                 <span class="text-slate-400">已完成</span>
             </div>
 
-            <!-- 订单卡片 -->
-            <div class="space-y-3">
+            <div id="order-list" class="space-y-3">
+                <!-- 待发货订单卡片 -->
                 <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
                     <div class="flex justify-between text-[10px] mb-3">
-                        <span class="text-slate-400">订单号: 20240227123456</span>
-                        <span class="text-orange-500 font-bold uppercase">部分发货</span>
+                        <span class="text-slate-400">订单号: 20240227999888</span>
+                        <span class="text-blue-600 font-bold">待发货</span>
                     </div>
                     <div class="flex gap-3">
-                        <div class="w-16 h-16 bg-slate-50 rounded-lg"></div>
+                        <div class="w-16 h-16 bg-slate-100 rounded-lg flex-shrink-0"></div>
                         <div class="flex-grow">
-                            <p class="text-xs font-bold line-clamp-1">智能按摩仪 Gen 2 (灰色/无线版)</p>
-                            <p class="text-[10px] text-slate-400 mt-1">数量: x2 | 实付: ¥ 598.00</p>
+                            <p class="text-xs font-bold line-clamp-1">夏季清爽透气T恤 L码</p>
+                            <p class="text-[10px] text-slate-400 mt-1">数量: x1 | 实付: ¥ 99.00</p>
                         </div>
                     </div>
-                    <!-- 特殊预警 -->
-                    <div class="mt-3 p-2 bg-red-50 text-[10px] text-red-600 rounded-lg flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
-                        <span>超期未发货：请尽快联系用户处理</span>
-                    </div>
                     <div class="mt-4 flex justify-end gap-2">
-                        <button class="px-4 py-2 border border-slate-200 text-xs rounded-lg font-bold">查看详情</button>
-                        <button class="px-4 py-2 bg-blue-600 text-white text-xs rounded-lg font-bold">去发货</button>
+                        <button class="px-4 py-2 border border-slate-200 text-xs rounded-lg font-bold">详情</button>
+                        <button onclick="showDeliveryModal('20240227999888')" class="px-4 py-2 bg-blue-600 text-white text-xs rounded-lg font-bold">去发货</button>
                     </div>
                 </div>
             </div>
@@ -248,66 +281,50 @@
         <!-- Section: 店铺信息 -->
         <section id="section-profile" class="hidden space-y-4">
             <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center">
-                <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-3 border-4 border-white shadow-md relative">
-                    <span class="text-2xl">🏪</span>
-                    <div class="absolute bottom-0 right-0 bg-white p-1 rounded-full shadow-sm border border-slate-100">
-                        <svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path></svg>
-                    </div>
-                </div>
-                <h2 class="text-lg font-bold">潮玩极简集合店</h2>
-                <div class="mt-2 flex items-center bg-slate-50 px-3 py-1 rounded-full" onclick="copyText('ID: 1029384')">
-                    <span class="text-[10px] text-slate-500">店铺ID: 1029384</span>
-                    <svg class="ml-2 w-3 h-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                </div>
+                <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mb-3">🏪</div>
+                <h2 class="text-lg font-bold">我的精品店铺</h2>
+                <p class="text-xs text-slate-400 mt-1">ID: 1029384 (点击复制)</p>
             </div>
-
             <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 divide-y divide-slate-50">
-                <div class="p-4 flex justify-between items-center active:bg-slate-50 transition-colors">
-                    <div class="flex flex-col">
-                        <span class="text-xs text-slate-400">店铺名称</span>
-                        <span class="text-sm font-semibold">潮玩极简集合店</span>
-                    </div>
-                    <span class="text-[10px] text-orange-400">本月余 2 次修改</span>
+                <div class="p-4 flex justify-between items-center">
+                    <span class="text-sm text-slate-500">店铺名称</span>
+                    <span class="text-sm font-semibold">我的精品店铺</span>
                 </div>
-                <div class="p-4 flex justify-between items-center active:bg-slate-50 transition-colors">
-                    <div class="flex flex-col">
-                        <span class="text-xs text-slate-400">短信联系人</span>
-                        <span class="text-sm font-semibold">+86 138****0000</span>
-                    </div>
-                    <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                <div class="p-4 flex justify-between items-center">
+                    <span class="text-sm text-slate-500">联系电话</span>
+                    <span class="text-sm font-semibold">+86 138****0000</span>
                 </div>
             </div>
-
-            <button class="w-full text-red-500 font-bold py-4 text-sm mt-8">退出登录</button>
         </section>
 
     </main>
 
     <!-- Navigation -->
-    <nav class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg border-t border-slate-100 h-16 safe-bottom flex items-center z-50">
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 h-16 safe-bottom flex items-center z-50">
         <button onclick="switchTab('stats', '数据面板')" class="flex-1 flex flex-col items-center nav-btn active-nav" id="btn-stats">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-            <span class="text-[9px] mt-1 uppercase">面板</span>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+            <span class="text-[9px] mt-1">数据</span>
         </button>
         <button onclick="switchTab('publish', '发布商品')" class="flex-1 flex flex-col items-center nav-btn text-slate-400" id="btn-publish">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            <span class="text-[9px] mt-1 uppercase">发布</span>
+            <span class="text-[9px] mt-1">发布</span>
         </button>
         <button onclick="switchTab('manage', '商品管理')" class="flex-1 flex flex-col items-center nav-btn text-slate-400" id="btn-manage">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-            <span class="text-[9px] mt-1 uppercase">商品</span>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+            <span class="text-[9px] mt-1">管理</span>
         </button>
         <button onclick="switchTab('orders', '全部订单')" class="flex-1 flex flex-col items-center nav-btn text-slate-400" id="btn-orders">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
-            <span class="text-[9px] mt-1 uppercase">订单</span>
+            <span class="text-[9px] mt-1">订单</span>
         </button>
         <button onclick="switchTab('profile', '店铺账号信息')" class="flex-1 flex flex-col items-center nav-btn text-slate-400" id="btn-profile">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-            <span class="text-[9px] mt-1 uppercase">我的</span>
+            <span class="text-[9px] mt-1">我的</span>
         </button>
     </nav>
 
     <script>
+        // 核心 Tab 切换
         function switchTab(tabId, title) {
             document.getElementById('page-title').innerText = title;
             document.querySelectorAll('main section').forEach(sec => sec.classList.add('hidden'));
@@ -322,22 +339,58 @@
             window.scrollTo(0, 0);
         }
 
+        // 发布模式切换
         function togglePublishMode(mode) {
             const selfBtn = document.getElementById('tab-self');
             const cloudBtn = document.getElementById('tab-cloud');
+            const selfForm = document.getElementById('publish-self-form');
+            const cloudList = document.getElementById('publish-cloud-list');
+
             if(mode === 'self') {
                 selfBtn.className = "flex-1 py-2 text-sm font-medium rounded-lg bg-white shadow-sm";
                 cloudBtn.className = "flex-1 py-2 text-sm font-medium rounded-lg text-slate-500";
+                selfForm.classList.remove('hidden');
+                cloudList.classList.add('hidden');
             } else {
                 cloudBtn.className = "flex-1 py-2 text-sm font-medium rounded-lg bg-white shadow-sm";
                 selfBtn.className = "flex-1 py-2 text-sm font-medium rounded-lg text-slate-500";
+                selfForm.classList.add('hidden');
+                cloudList.classList.remove('hidden');
             }
         }
 
-        function copyText(val) {
+        // 发货模态框逻辑
+        let currentOrderNo = '';
+        function showDeliveryModal(orderNo) {
+            currentOrderNo = orderNo;
+            document.getElementById('delivery-modal').classList.add('show');
+        }
+
+        function hideDeliveryModal() {
+            document.getElementById('delivery-modal').classList.remove('show');
+        }
+
+        function confirmDelivery() {
+            const company = document.getElementById('express-company').value;
+            const no = document.getElementById('express-no').value;
+            if(!company || !no) {
+                showToast('请填写完整信息');
+                return;
+            }
+            showToast('发货成功：' + currentOrderNo);
+            hideDeliveryModal();
+            // 模拟订单列表中该项隐藏或状态变更
+        }
+
+        function showToast(msg) {
             const toast = document.getElementById('toast');
+            toast.innerText = msg;
             toast.style.display = 'block';
             setTimeout(() => { toast.style.display = 'none'; }, 2000);
+        }
+
+        function closeModal(e) {
+            if(e.target.id === 'delivery-modal') hideDeliveryModal();
         }
     </script>
 </body>
